@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import { analyzeMessage } from "./classifier";
 
 const app = express();
 const PORT: number = 3000;
@@ -22,64 +23,16 @@ type Ticket = {
 
 const tickets: Ticket[] = [];
 
-const analyzeMessage = (message: string) => {
-    const normalizedMessage = message.toLowerCase();
-
-    if (
-        normalizedMessage.includes("cannot login") ||
-        normalizedMessage.includes("password") ||
-        normalizedMessage.includes("locked")
-    ) {
-        return {
-            summary: message,
-            category: "Account Access",
-            priority: "HIGH",
-            suggestedAction: "Verify the account and start the recovery process."
-        };
-    }
-
-    if (
-        normalizedMessage.includes("refund") ||
-        normalizedMessage.includes("money back")
-    ) {
-        return {
-            summary: message,
-            category: "Billing / Refund",
-            priority: "MEDIUM",
-            suggestedAction: "Review the refund request and payment details."
-        };
-    }
-
-    if (
-        normalizedMessage.includes("delivery") ||
-        normalizedMessage.includes("shipping")
-    ) {
-        return {
-            summary: message,
-            category: "Delivery",
-            priority: "MEDIUM",
-            suggestedAction: "Check the delivery status and contact the customer."
-        };
-    }
-
-    return {
-        summary: message,
-        category: "General Support",
-        priority: "LOW",
-        suggestedAction: "Review the customer request."
-    };
-};
-
 app.get("/", (req, res) => {
     res.send("Support Copilot backend is running!");
 });
 
 app.post("/analyze", (req, res) => {
-    const message: string = req.body.message;
+    const message = req.body?.message;
 
-    if (!message) {
+    if (typeof message !== "string" || message.trim().length === 0) {
         res.status(400).json({
-            error: "Message is required."
+            error: "Message is required and must be a non-empty string."
         });
         return;
     }
